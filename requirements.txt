@@ -6,4 +6,6 @@ numpy # mathematical operations
 soundfile # reading writing audio files
 pandas # data manipulation and analysis
 scipy # scientific computing
-
+fastapi # FastAPI web framework to expose REST endpoints
+uvicorn # ASGI server to run FastAPI
+python-multipart # to receive files via HTTP form upload
