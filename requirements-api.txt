@@ -1,0 +1,11 @@
+# Only what the inference API needs. The CPU wheels keep CUDA out of the image.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu; platform_machine == "x86_64"
+torchaudio==2.5.1+cpu; platform_machine == "x86_64"
+torch==2.5.1; platform_machine != "x86_64"
+torchaudio==2.5.1; platform_machine != "x86_64"
+numpy==2.4.6
+soundfile==0.14.0
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37

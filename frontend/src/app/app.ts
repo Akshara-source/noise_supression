@@ -1,7 +1,6 @@
 import { Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-root',
@@ -143,12 +142,11 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 })
 export class App {
   private readonly http = inject(HttpClient);
-  private readonly sanitizer = inject(DomSanitizer);
 
   // States
   protected readonly selectedFile = signal<File | null>(null);
-  protected readonly noisyAudioUrl = signal<SafeResourceUrl | null>(null);
-  protected readonly cleanAudioUrl = signal<SafeResourceUrl | null>(null);
+  protected readonly noisyAudioUrl = signal<string | null>(null);
+  protected readonly cleanAudioUrl = signal<string | null>(null);
   protected readonly isProcessing = signal<boolean>(false);
   protected readonly dragOver = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -189,14 +187,20 @@ export class App {
     }
     
     // Revoke previous URLs to avoid memory leaks
-    const currentNoisyUrl = this.noisyAudioUrl() as string;
+    const currentNoisyUrl = this.noisyAudioUrl();
     if (currentNoisyUrl) {
       URL.revokeObjectURL(currentNoisyUrl);
     }
+
+    const currentCleanUrl = this.cleanAudioUrl();
+    if (currentCleanUrl) {
+      URL.revokeObjectURL(currentCleanUrl);
+    }
     
     this.selectedFile.set(file);
+    this.cleanAudioUrl.set(null);
     const objectUrl = URL.createObjectURL(file);
-    this.noisyAudioUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+    this.noisyAudioUrl.set(objectUrl);
   }
 
   denoiseAudio() {
@@ -211,9 +215,14 @@ export class App {
 
     this.http.post(this.apiUrl, formData, { responseType: 'blob' }).subscribe({
       next: (blob) => {
-        // Construct standard WAV response
-        const blobUrl = URL.createObjectURL(new Blob([blob], { type: 'audio/wav' }));
-        this.cleanAudioUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl));
+        const previousCleanUrl = this.cleanAudioUrl();
+        if (previousCleanUrl) {
+          URL.revokeObjectURL(previousCleanUrl);
+        }
+
+        const audioBlob = blob.type ? blob : new Blob([blob], { type: 'audio/wav' });
+        const blobUrl = URL.createObjectURL(audioBlob);
+        this.cleanAudioUrl.set(blobUrl);
         this.isProcessing.set(false);
       },
       error: (err) => {
@@ -228,10 +237,10 @@ export class App {
 
   reset() {
     // Clean up created URLs to release memory
-    const noisyUrlStr = this.noisyAudioUrl() as string;
+    const noisyUrlStr = this.noisyAudioUrl();
     if (noisyUrlStr) URL.revokeObjectURL(noisyUrlStr);
     
-    const cleanUrlStr = this.cleanAudioUrl() as string;
+    const cleanUrlStr = this.cleanAudioUrl();
     if (cleanUrlStr) URL.revokeObjectURL(cleanUrlStr);
 
     this.selectedFile.set(null);

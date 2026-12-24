@@ -74,3 +74,19 @@ python3 complex_local_inference.py
 
 
 
+How to Run the API
+
+1. Put the checkpoint in complex_checkpoints/ (or point MODEL_PATH at another one).
+
+2. Build and run:
+docker build -t dcunet-api .
+docker run -p 8000:8000 -v "$PWD/complex_checkpoints:/app/complex_checkpoints:ro" dcunet-api
+
+3. Send a file:
+curl -F "file=@noisy.wav" http://localhost:8000/denoise -o clean.wav
+
+GET /health returns 200 when the model is loaded, with a version that identifies the weights.
+To switch weights, change MODEL_PATH and restart. MAX_UPLOAD_MB (20) and MAX_AUDIO_SECONDS (600) limit the input.
+
+Run the tests:
+pip install -r requirements-dev.txt && pytest tests
